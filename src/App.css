@@ -72,3 +72,21 @@ button.secondary {
 button.secondary:hover {
   background: #6a6a6a;
 }
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.75rem;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -1,11 +1,6 @@
 import { useState } from 'react';
 import type { Move, PieceType, Square } from './engine/types';
-import {
-  createInitialState,
-  squareToAlgebraic,
-  squaresEqual,
-} from './engine/board';
-import { applyMove } from './engine/game';
+import { squareToAlgebraic, squaresEqual } from './engine/board';
 import {
   PROMOTION_PIECES,
   getMovesFrom,
@@ -13,21 +8,28 @@ import {
   isPromotionMove,
 } from './engine/moves';
 import { findKing } from './engine/attacks';
-import { getStatus } from './engine/status';
+import { getStatus, isGameOver } from './engine/status';
+import { currentState, newHistory, playMove } from './engine/history';
 import { PIECE_SYMBOLS, TEXT_STYLE } from './components/pieces';
 import ChessBoard from './components/ChessBoard';
+import MoveList from './components/MoveList';
 import './App.css';
 
 function App() {
-  const [game, setGame] = useState(createInitialState);
+  const [history, setHistory] = useState(newHistory);
   const [selected, setSelected] = useState<Square | null>(null);
   const [message, setMessage] = useState('');
   // A pawn move that is waiting for the player to choose a promotion piece.
   const [pendingPromotion, setPendingPromotion] = useState<Move | null>(null);
 
-  // Everything below is worked out fresh from `game` on every draw.
-  const status = getStatus(game);
-  const gameOver = status === 'checkmate' || status === 'stalemate';
+  // `history` is the single source of truth. The current position and
+  // everything below are worked out fresh from it on every draw.
+  const game = currentState(history);
+  const status = getStatus(
+    game,
+    history.map((entry) => entry.state)
+  );
+  const gameOver = isGameOver(status);
   const targets = selected ? getMovesFrom(game, selected) : [];
   const checkSquare =
     status === 'check' || status === 'checkmate'
@@ -41,6 +43,15 @@ function App() {
   if (status === 'check') statusText = `${turnName} is in check!`;
   if (status === 'checkmate') statusText = `Checkmate! ${winnerName} wins.`;
   if (status === 'stalemate') statusText = 'Stalemate: the game is a draw.';
+  if (status === 'insufficient-material') {
+    statusText = 'Draw: neither side has enough pieces to checkmate.';
+  }
+  if (status === 'fifty-move') {
+    statusText = 'Draw: 50 moves without a capture or pawn move.';
+  }
+  if (status === 'repetition') {
+    statusText = 'Draw: the same position has happened three times.';
+  }
 
   const checkHint =
     status === 'check'
@@ -86,7 +97,7 @@ function App() {
         setMessage('');
         return;
       }
-      setGame(applyMove(game, move));
+      setHistory(playMove(history, move));
       setSelected(null);
       setMessage('');
     } else {
@@ -97,14 +108,23 @@ function App() {
 
   function handlePromote(type: PieceType) {
     if (!pendingPromotion) return;
-    setGame(applyMove(game, { ...pendingPromotion, promotion: type }));
+    setHistory(playMove(history, { ...pendingPromotion, promotion: type }));
     setPendingPromotion(null);
     setSelected(null);
     setMessage('');
   }
 
+  // Going back one move is just dropping the last history entry.
+  function handleUndo() {
+    if (history.length <= 1) return;
+    setHistory(history.slice(0, -1));
+    setSelected(null);
+    setMessage('');
+    setPendingPromotion(null);
+  }
+
   function handleNewGame() {
-    setGame(createInitialState());
+    setHistory(newHistory());
     setSelected(null);
     setMessage('');
     setPendingPromotion(null);
@@ -115,13 +135,17 @@ function App() {
       <h1>Chess Tutor</h1>
       <p className="turn">{statusText}</p>
       <p className="message">{message || checkHint}</p>
-      <ChessBoard
-        board={game.board}
-        selected={selected}
-        targets={targets}
-        checkSquare={checkSquare}
-        onSquareClick={handleSquareClick}
-      />
+
+      <div className="layout">
+        <ChessBoard
+          board={game.board}
+          selected={selected}
+          targets={targets}
+          checkSquare={checkSquare}
+          onSquareClick={handleSquareClick}
+        />
+        <MoveList history={history} />
+      </div>
 
       {pendingPromotion && (
         <div className="promotion">
@@ -145,7 +169,16 @@ function App() {
         </div>
       )}
 
-      <button onClick={handleNewGame}>New game</button>
+      <div className="buttons">
+        <button
+          className="secondary"
+          onClick={handleUndo}
+          disabled={history.length <= 1}
+        >
+          Undo
+        </button>
+        <button onClick={handleNewGame}>New game</button>
+      </div>
     </main>
   );
 }
