@@ -1,14 +1,20 @@
 import { useState } from 'react';
-import type { Square } from './engine/types';
+import type { Move, PieceType, Square } from './engine/types';
 import {
   createInitialState,
   squareToAlgebraic,
   squaresEqual,
 } from './engine/board';
 import { applyMove } from './engine/game';
-import { getMovesFrom, isLegalMove } from './engine/moves';
+import {
+  PROMOTION_PIECES,
+  getMovesFrom,
+  isLegalMove,
+  isPromotionMove,
+} from './engine/moves';
 import { findKing } from './engine/attacks';
 import { getStatus } from './engine/status';
+import { PIECE_SYMBOLS, TEXT_STYLE } from './components/pieces';
 import ChessBoard from './components/ChessBoard';
 import './App.css';
 
@@ -16,6 +22,8 @@ function App() {
   const [game, setGame] = useState(createInitialState);
   const [selected, setSelected] = useState<Square | null>(null);
   const [message, setMessage] = useState('');
+  // A pawn move that is waiting for the player to choose a promotion piece.
+  const [pendingPromotion, setPendingPromotion] = useState<Move | null>(null);
 
   // Everything below is worked out fresh from `game` on every draw.
   const status = getStatus(game);
@@ -40,7 +48,8 @@ function App() {
       : '';
 
   function handleSquareClick(square: Square) {
-    if (gameOver) return;
+    // Ignore the board while the game is over or a promotion is pending.
+    if (gameOver || pendingPromotion) return;
 
     const piece = game.board[square.row][square.col];
     const isOwnPiece = piece !== null && piece.color === game.turn;
@@ -71,6 +80,12 @@ function App() {
     // Otherwise it's a move attempt. Ask the engine if it's allowed.
     const move = { from: selected, to: square };
     if (isLegalMove(game, move)) {
+      // A pawn reaching the last row needs the player to pick a piece first.
+      if (isPromotionMove(game, selected, square)) {
+        setPendingPromotion(move);
+        setMessage('');
+        return;
+      }
       setGame(applyMove(game, move));
       setSelected(null);
       setMessage('');
@@ -80,10 +95,19 @@ function App() {
     }
   }
 
+  function handlePromote(type: PieceType) {
+    if (!pendingPromotion) return;
+    setGame(applyMove(game, { ...pendingPromotion, promotion: type }));
+    setPendingPromotion(null);
+    setSelected(null);
+    setMessage('');
+  }
+
   function handleNewGame() {
     setGame(createInitialState());
     setSelected(null);
     setMessage('');
+    setPendingPromotion(null);
   }
 
   return (
@@ -98,6 +122,29 @@ function App() {
         checkSquare={checkSquare}
         onSquareClick={handleSquareClick}
       />
+
+      {pendingPromotion && (
+        <div className="promotion">
+          <span>Promote your pawn to:</span>
+          {PROMOTION_PIECES.map((type) => (
+            <button
+              key={type}
+              className={`promo-button ${game.turn}`}
+              title={type}
+              onClick={() => handlePromote(type)}
+            >
+              {PIECE_SYMBOLS[type] + TEXT_STYLE}
+            </button>
+          ))}
+          <button
+            className="secondary"
+            onClick={() => setPendingPromotion(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
       <button onClick={handleNewGame}>New game</button>
     </main>
   );

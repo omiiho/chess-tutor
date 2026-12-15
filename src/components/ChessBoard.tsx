@@ -1,19 +1,7 @@
-import type { Board, PieceType, Square } from '../engine/types';
+import type { Board, Square } from '../engine/types';
 import { squareToAlgebraic, squaresEqual } from '../engine/board';
+import { PIECE_SYMBOLS, TEXT_STYLE } from './pieces';
 import './ChessBoard.css';
-
-// Solid glyphs for both colors. CSS colors them white or black.
-const PIECE_SYMBOLS: Record<PieceType, string> = {
-  king: '♚',
-  queen: '♛',
-  rook: '♜',
-  bishop: '♝',
-  knight: '♞',
-  pawn: '♟',
-};
-
-// Tells Mac/iPhone to draw the symbol as plain text, not as an emoji.
-const TEXT_STYLE = '\uFE0E';
 
 interface ChessBoardProps {
   board: Board;

@@ -36,3 +36,39 @@ button:hover {
   min-height: 1.4rem;
   color: #f2b94b;
 }
+
+.promotion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.promo-button {
+  font-size: 2rem;
+  line-height: 1;
+  padding: 0.2rem 0.7rem;
+  background: #b58863;
+}
+
+.promo-button:hover {
+  background: #c9a074;
+}
+
+.promo-button.white {
+  color: #ffffff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 2px #000;
+}
+
+.promo-button.black {
+  color: #111111;
+}
+
+button.secondary {
+  background: #555555;
+}
+
+button.secondary:hover {
+  background: #6a6a6a;
+}
