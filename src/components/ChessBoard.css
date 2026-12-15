@@ -70,3 +70,26 @@
 .square.selected {
   background: #f7ec5a;
 }
+
+/* A dot on empty squares the selected piece can move to */
+.square.target::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28%;
+  height: 28%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+/* A ring around enemy pieces that can be captured */
+.square.target.capture::after {
+  width: 90%;
+  height: 90%;
+  box-sizing: border-box;
+  background: transparent;
+  border: 5px solid rgba(200, 40, 40, 0.65);
+}

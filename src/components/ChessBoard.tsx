@@ -18,12 +18,14 @@ const TEXT_STYLE = '\uFE0E';
 interface ChessBoardProps {
   board: Board;
   selected: Square | null;
+  targets: Square[]; // squares the selected piece can move to
   onSquareClick: (square: Square) => void;
 }
 
 export default function ChessBoard({
   board,
   selected,
+  targets,
   onSquareClick,
 }: ChessBoardProps) {
   return (
@@ -33,14 +35,18 @@ export default function ChessBoard({
           const square = { row, col };
           const isLight = (row + col) % 2 === 0;
           const isSelected = selected !== null && squaresEqual(selected, square);
+          const isTarget = targets.some((t) => squaresEqual(t, square));
           const name = squareToAlgebraic(square);
+
+          const classes = ['square', isLight ? 'light' : 'dark'];
+          if (isSelected) classes.push('selected');
+          if (isTarget) classes.push('target');
+          if (isTarget && piece) classes.push('capture');
 
           return (
             <div
               key={name}
-              className={`square ${isLight ? 'light' : 'dark'}${
-                isSelected ? ' selected' : ''
-              }`}
+              className={classes.join(' ')}
               data-square={name}
               onClick={() => onSquareClick(square)}
             >
