@@ -47,3 +47,7 @@ export function squareToAlgebraic(sq: Square): string {
 export function algebraicToSquare(name: string): Square {
   return { row: 8 - Number(name[1]), col: name.charCodeAt(0) - 'a'.charCodeAt(0) };
 }
+
+export function squaresEqual(a: Square, b: Square): boolean {
+  return a.row === b.row && a.col === b.col;
+}

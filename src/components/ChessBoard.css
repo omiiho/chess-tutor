@@ -62,3 +62,11 @@
 .square.dark .coord {
   color: #f0d9b5;
 }
+
+.square {
+  cursor: pointer;
+}
+
+.square.selected {
+  background: #f7ec5a;
+}

@@ -1,5 +1,5 @@
-import type { Board, PieceType } from '../engine/types';
-import { squareToAlgebraic } from '../engine/board';
+import type { Board, PieceType, Square } from '../engine/types';
+import { squareToAlgebraic, squaresEqual } from '../engine/board';
 import './ChessBoard.css';
 
 // Solid glyphs for both colors. CSS colors them white or black.
@@ -17,21 +17,32 @@ const TEXT_STYLE = '\uFE0E';
 
 interface ChessBoardProps {
   board: Board;
+  selected: Square | null;
+  onSquareClick: (square: Square) => void;
 }
 
-export default function ChessBoard({ board }: ChessBoardProps) {
+export default function ChessBoard({
+  board,
+  selected,
+  onSquareClick,
+}: ChessBoardProps) {
   return (
     <div className="board">
       {board.map((rowPieces, row) =>
         rowPieces.map((piece, col) => {
+          const square = { row, col };
           const isLight = (row + col) % 2 === 0;
-          const name = squareToAlgebraic({ row, col });
+          const isSelected = selected !== null && squaresEqual(selected, square);
+          const name = squareToAlgebraic(square);
 
           return (
             <div
               key={name}
-              className={`square ${isLight ? 'light' : 'dark'}`}
+              className={`square ${isLight ? 'light' : 'dark'}${
+                isSelected ? ' selected' : ''
+              }`}
               data-square={name}
+              onClick={() => onSquareClick(square)}
             >
               {col === 0 && <span className="coord rank">{8 - row}</span>}
               {row === 7 && <span className="coord file">{'abcdefgh'[col]}</span>}
