@@ -1,32 +1,14 @@
 import type { Board, Color, GameState, Move, Square } from './types';
 import { isInside, squaresEqual } from './board';
-
-// A direction is [row change, column change].
-// Row 0 is the top of the screen, so "up" means row - 1.
-type Direction = [number, number];
-
-const ROOK_DIRECTIONS: Direction[] = [
-  [-1, 0], // up
-  [1, 0],  // down
-  [0, -1], // left
-  [0, 1],  // right
-];
-
-const BISHOP_DIRECTIONS: Direction[] = [
-  [-1, -1], // up-left
-  [-1, 1],  // up-right
-  [1, -1],  // down-left
-  [1, 1],   // down-right
-];
-
-// Queens slide in all 8 directions. Kings step 1 square in all 8.
-const ALL_DIRECTIONS: Direction[] = [...ROOK_DIRECTIONS, ...BISHOP_DIRECTIONS];
-
-// The knight's "L": 2 squares one way, 1 square the other.
-const KNIGHT_JUMPS: Direction[] = [
-  [-2, -1], [-2, 1], [-1, -2], [-1, 2],
-  [1, -2], [1, 2], [2, -1], [2, 1],
-];
+import { applyMove } from './game';
+import { isInCheck } from './attacks';
+import {
+  ALL_DIRECTIONS,
+  BISHOP_DIRECTIONS,
+  KNIGHT_JUMPS,
+  ROOK_DIRECTIONS,
+} from './directions';
+import type { Direction } from './directions';
 
 // Rook, bishop, queen: keep going in a direction until something blocks it.
 function slidingTargets(
@@ -112,8 +94,12 @@ function pawnTargets(board: Board, from: Square, color: Color): Square[] {
   return targets;
 }
 
-// Every square the piece on `from` can move to.
-export function getMovesFrom(state: GameState, from: Square): Square[] {
+// Moves that follow each piece's movement rules. They may still leave the
+// mover's own king in check, so they are not yet fully legal.
+export function getPseudoLegalMovesFrom(
+  state: GameState,
+  from: Square
+): Square[] {
   const piece = state.board[from.row][from.col];
   if (!piece) return [];
 
@@ -134,7 +120,19 @@ export function getMovesFrom(state: GameState, from: Square): Square[] {
   }
 }
 
-// Every move available to the player whose turn it is.
+// Fully legal moves: pseudo-legal moves that don't leave your own king
+// in check. We play each one on a copy and look at the result.
+export function getMovesFrom(state: GameState, from: Square): Square[] {
+  const piece = state.board[from.row][from.col];
+  if (!piece) return [];
+
+  return getPseudoLegalMovesFrom(state, from).filter((to) => {
+    const after = applyMove(state, { from, to });
+    return !isInCheck(after.board, piece.color);
+  });
+}
+
+// Every legal move available to the player whose turn it is.
 export function getAllMoves(state: GameState): Move[] {
   const moves: Move[] = [];
   for (let row = 0; row < 8; row++) {

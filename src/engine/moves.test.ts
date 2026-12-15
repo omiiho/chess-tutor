@@ -223,4 +223,8 @@ describe('opening position', () => {
   it('perft depth 3 = 8902', () => {
     expect(perft(createInitialState(), 3)).toBe(8902);
   });
+
+  it('perft depth 4 = 197281', () => {
+    expect(perft(createInitialState(), 4)).toBe(197281);
+  });
 });

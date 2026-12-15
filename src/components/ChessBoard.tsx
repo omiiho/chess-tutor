@@ -19,6 +19,7 @@ interface ChessBoardProps {
   board: Board;
   selected: Square | null;
   targets: Square[]; // squares the selected piece can move to
+  checkSquare: Square | null; // the king that is in check, if any
   onSquareClick: (square: Square) => void;
 }
 
@@ -26,6 +27,7 @@ export default function ChessBoard({
   board,
   selected,
   targets,
+  checkSquare,
   onSquareClick,
 }: ChessBoardProps) {
   return (
@@ -36,12 +38,14 @@ export default function ChessBoard({
           const isLight = (row + col) % 2 === 0;
           const isSelected = selected !== null && squaresEqual(selected, square);
           const isTarget = targets.some((t) => squaresEqual(t, square));
+          const isCheck = checkSquare !== null && squaresEqual(checkSquare, square);
           const name = squareToAlgebraic(square);
 
           const classes = ['square', isLight ? 'light' : 'dark'];
           if (isSelected) classes.push('selected');
           if (isTarget) classes.push('target');
           if (isTarget && piece) classes.push('capture');
+          if (isCheck) classes.push('in-check');
 
           return (
             <div
