@@ -22,6 +22,9 @@ export type ReasonCode =
 export interface Explanation {
   code: ReasonCode;
   text: string;
+  // The square of the piece responsible (the blocker, the pinner or the
+  // attacker), so the board can highlight it. Not every reason has one.
+  culprit?: Square;
 }
 
 const name = squareToAlgebraic;
@@ -77,9 +80,10 @@ function explainCastling(
   const row = from.row;
   const kingSide = to.col > from.col;
   const side = kingSide ? 'king side' : 'queen side';
-  const fail = (text: string): Explanation => ({
+  const fail = (text: string, culprit?: Square): Explanation => ({
     code: 'castling',
     text: `You can't castle ${side}: ${text}`,
+    culprit,
   });
 
   // 1. Neither the king nor that rook may have moved.
@@ -103,28 +107,37 @@ function explainCastling(
   const between = kingSide ? [5, 6] : [1, 2, 3];
   const blockerCol = between.find((col) => board[row][col] !== null);
   if (blockerCol !== undefined) {
-    const blocker = describePiece(board, { row, col: blockerCol }, color);
+    const blockerSquare = { row, col: blockerCol };
+    const blocker = describePiece(board, blockerSquare, color);
     return fail(
-      `${blocker} is in the way. Every square between the king and the rook must be empty.`
+      `${blocker} is in the way. Every square between the king and the rook must be empty.`,
+      blockerSquare
     );
   }
 
   // 3. No castling out of check.
   if (isSquareAttacked(board, from, enemy)) {
-    return fail('your king is in check. You can never castle out of check.');
+    return fail(
+      'your king is in check. You can never castle out of check.',
+      findAttackers(board, from, enemy)[0]
+    );
   }
 
   // 4. The king may not cross an attacked square...
   const crossing = { row, col: kingSide ? 5 : 3 };
   if (isSquareAttacked(board, crossing, enemy)) {
     return fail(
-      `your king would pass through ${name(crossing)}, which is under attack.`
+      `your king would pass through ${name(crossing)}, which is under attack.`,
+      findAttackers(board, crossing, enemy)[0]
     );
   }
 
   // 5. ...or land on one.
   if (isSquareAttacked(board, to, enemy)) {
-    return fail(`your king would land on ${name(to)}, which is under attack.`);
+    return fail(
+      `your king would land on ${name(to)}, which is under attack.`,
+      findAttackers(board, to, enemy)[0]
+    );
   }
 
   return fail('the conditions for castling are not met.');
@@ -146,10 +159,10 @@ function explainKingDanger(
   const attackersAfter = kingAfter
     ? findAttackers(after.board, kingAfter, enemy)
     : [];
-  const attacker =
-    attackersAfter.length > 0
-      ? describePiece(after.board, attackersAfter[0], piece.color)
-      : 'an enemy piece';
+  const attackerSquare: Square | undefined = attackersAfter[0];
+  const attacker = attackerSquare
+    ? describePiece(after.board, attackerSquare, piece.color)
+    : 'an enemy piece';
 
   // The king itself: it may never move into attack.
   if (piece.type === 'king') {
@@ -157,11 +170,13 @@ function explainKingDanger(
       return {
         code: 'king-into-attack',
         text: `Your king can't capture on ${name(to)}: that piece is protected, and ${attacker} would attack your king there.`,
+        culprit: attackerSquare,
       };
     }
     return {
       code: 'king-into-attack',
       text: `Your king can't move to ${name(to)}: ${attacker} would attack it there. A king may never move into check.`,
+      culprit: attackerSquare,
     };
   }
 
@@ -172,6 +187,7 @@ function explainKingDanger(
     return {
       code: 'in-check',
       text: 'Your king is in check from two pieces at once (a double check). Only moving the king can get out of it.',
+      culprit: checkers[0],
     };
   }
   if (checkers.length === 1) {
@@ -179,6 +195,7 @@ function explainKingDanger(
     return {
       code: 'in-check',
       text: `Your king is in check from ${checker}, and this move doesn't deal with it. You must move your king, block the attack, or capture the attacker.`,
+      culprit: checkers[0],
     };
   }
 
@@ -186,6 +203,7 @@ function explainKingDanger(
   return {
     code: 'pinned',
     text: `Your ${piece.type} is pinned: if it moves, ${attacker} would attack your king.`,
+    culprit: attackerSquare,
   };
 }
 
@@ -222,6 +240,7 @@ function explainPawn(
     return {
       code: 'blocked',
       text: `A pawn can't move straight ahead when something is in the way: ${describePiece(board, blocker, piece.color)} blocks it. Pawns capture only diagonally.`,
+      culprit: blocker,
     };
   }
 
@@ -279,6 +298,7 @@ function explainMovement(
     return {
       code: 'blocked',
       text: `The ${piece.type}'s path is blocked by ${describePiece(board, blocker, piece.color)}. Only a knight can jump over other pieces.`,
+      culprit: blocker,
     };
   }
 

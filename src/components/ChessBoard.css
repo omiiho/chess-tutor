@@ -13,6 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
 }
 
 .square.light {
@@ -63,10 +64,7 @@
   color: #f0d9b5;
 }
 
-.square {
-  cursor: pointer;
-}
-
+/* Selected piece */
 .square.selected {
   background: #f7ec5a;
 }
@@ -102,4 +100,27 @@
     rgba(255, 0, 0, 0.5) 40%,
     rgba(255, 0, 0, 0) 75%
   );
+}
+
+/* Blue marks special moves: castling, en passant and promotion */
+.square.special.target:not(.capture)::after {
+  width: 38%;
+  height: 38%;
+  background: rgba(30, 110, 220, 0.7);
+}
+
+.square.special.capture::after {
+  border-color: rgba(30, 110, 220, 0.8);
+}
+
+/* Orange outline on the piece that caused a refused move */
+.square.culprit {
+  box-shadow: inset 0 0 0 5px #e8590c;
+  animation: culprit-pulse 1s ease-in-out 3;
+}
+
+@keyframes culprit-pulse {
+  50% {
+    box-shadow: inset 0 0 0 10px #e8590c;
+  }
 }

@@ -222,3 +222,38 @@ describe('castling', () => {
     expect(why(s, 'e1', 'g1')?.text).toContain('land on g1');
   });
 });
+
+describe('culprit squares', () => {
+  it('points at the piece blocking a bishop', () => {
+    expect(why(START, 'c1', 'e3')?.culprit).toEqual(sq('d2'));
+  });
+
+  it('points at the piece blocking a pawn', () => {
+    const s = parseFen('4k3/8/8/8/8/4n3/4P3/4K3 w - - 0 1');
+    expect(why(s, 'e2', 'e4')?.culprit).toEqual(sq('e3'));
+  });
+
+  it('points at the piece giving check', () => {
+    const s = parseFen('4r2k/8/8/8/R7/8/8/4K3 w - - 0 1');
+    expect(why(s, 'a4', 'a5')?.culprit).toEqual(sq('e8'));
+  });
+
+  it('points at the piece doing the pinning', () => {
+    const s = parseFen('4r2k/8/8/8/4N3/8/8/4K3 w - - 0 1');
+    expect(why(s, 'e4', 'f6')?.culprit).toEqual(sq('e8'));
+  });
+
+  it("points at the piece that attacks the king's destination", () => {
+    const s = parseFen('3r3k/8/8/8/8/8/8/4K3 w - - 0 1');
+    expect(why(s, 'e1', 'd1')?.culprit).toEqual(sq('d8'));
+  });
+
+  it('points at the piece in the way of castling', () => {
+    const s = parseFen('r3k2r/8/8/8/8/8/8/RN2K2R w KQkq - 0 1');
+    expect(why(s, 'e1', 'c1')?.culprit).toEqual(sq('b1'));
+  });
+
+  it('has no culprit when the piece just moves the wrong way', () => {
+    expect(why(START, 'g1', 'g3')?.culprit).toBeUndefined();
+  });
+});

@@ -98,3 +98,15 @@ button:disabled {
   min-height: 2.8rem;
   text-align: center;
 }
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 260px;
+}
+
+.sidebar .move-list {
+  width: 100%;
+  max-height: 240px;
+}

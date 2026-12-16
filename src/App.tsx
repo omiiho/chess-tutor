@@ -11,15 +11,19 @@ import { explainIllegalMove } from './engine/explain';
 import { findKing } from './engine/attacks';
 import { getStatus, isGameOver } from './engine/status';
 import { currentState, newHistory, playMove } from './engine/history';
+import { describeSpecialMoves } from './tutor/specialMoves';
 import { PIECE_SYMBOLS, TEXT_STYLE } from './components/pieces';
 import ChessBoard from './components/ChessBoard';
 import MoveList from './components/MoveList';
+import TutorPanel from './components/TutorPanel';
 import './App.css';
 
 function App() {
   const [history, setHistory] = useState(newHistory);
   const [selected, setSelected] = useState<Square | null>(null);
   const [message, setMessage] = useState('');
+  // The piece responsible for the last refused move (to highlight it).
+  const [culprit, setCulprit] = useState<Square | null>(null);
   // A pawn move that is waiting for the player to choose a promotion piece.
   const [pendingPromotion, setPendingPromotion] = useState<Move | null>(null);
 
@@ -32,6 +36,12 @@ function App() {
   );
   const gameOver = isGameOver(status);
   const targets = selected ? getMovesFrom(game, selected) : [];
+  const selectedPiece = selected
+    ? game.board[selected.row][selected.col]
+    : null;
+  const specialMoves = selected
+    ? describeSpecialMoves(game, selected, targets)
+    : [];
   const checkSquare =
     status === 'check' || status === 'checkmate'
       ? findKing(game.board, game.turn)
@@ -59,10 +69,16 @@ function App() {
       ? 'Your king is under attack. You must move it, block the attack, or capture the attacker.'
       : '';
 
+  function clearMessage() {
+    setMessage('');
+    setCulprit(null);
+  }
+
   // Select one of your pieces. If it is stuck, say so right away.
   function selectPiece(square: Square) {
     const piece = game.board[square.row][square.col];
     setSelected(square);
+    setCulprit(null);
     setMessage(
       piece && getMovesFrom(game, square).length === 0
         ? `This ${piece.type} has no legal moves right now. Try another piece.`
@@ -94,7 +110,7 @@ function App() {
     // Clicking the selected square again cancels the selection.
     if (squaresEqual(selected, square)) {
       setSelected(null);
-      setMessage('');
+      clearMessage();
       return;
     }
 
@@ -110,16 +126,17 @@ function App() {
       // A pawn reaching the last row needs the player to pick a piece first.
       if (isPromotionMove(game, selected, square)) {
         setPendingPromotion(move);
-        setMessage('');
+        clearMessage();
         return;
       }
       setHistory(playMove(history, move));
       setSelected(null);
-      setMessage('');
+      clearMessage();
     } else {
-      // Not allowed: ask the engine WHY and show the answer.
+      // Not allowed: ask the engine WHY, show the answer and mark the culprit.
       const reason = explainIllegalMove(game, selected, square);
       setMessage(reason ? reason.text : "That move isn't allowed.");
+      setCulprit(reason?.culprit ?? null);
     }
   }
 
@@ -128,7 +145,7 @@ function App() {
     setHistory(playMove(history, { ...pendingPromotion, promotion: type }));
     setPendingPromotion(null);
     setSelected(null);
-    setMessage('');
+    clearMessage();
   }
 
   // Going back one move is just dropping the last history entry.
@@ -136,14 +153,14 @@ function App() {
     if (history.length <= 1) return;
     setHistory(history.slice(0, -1));
     setSelected(null);
-    setMessage('');
+    clearMessage();
     setPendingPromotion(null);
   }
 
   function handleNewGame() {
     setHistory(newHistory());
     setSelected(null);
-    setMessage('');
+    clearMessage();
     setPendingPromotion(null);
   }
 
@@ -158,10 +175,15 @@ function App() {
           board={game.board}
           selected={selected}
           targets={targets}
+          specialSquares={specialMoves.map((note) => note.to)}
           checkSquare={checkSquare}
+          culprit={culprit}
           onSquareClick={handleSquareClick}
         />
-        <MoveList history={history} />
+        <aside className="sidebar">
+          <TutorPanel piece={selectedPiece} specialMoves={specialMoves} />
+          <MoveList history={history} />
+        </aside>
       </div>
 
       {pendingPromotion && (
