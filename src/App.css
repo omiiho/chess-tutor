@@ -90,3 +90,11 @@ button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Explanations can run to two lines, so reserve space and keep them
+   from stretching wider than the board. */
+.message {
+  max-width: 560px;
+  min-height: 2.8rem;
+  text-align: center;
+}

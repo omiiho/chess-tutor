@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { Move, PieceType, Square } from './engine/types';
-import { squareToAlgebraic, squaresEqual } from './engine/board';
+import { squaresEqual } from './engine/board';
 import {
   PROMOTION_PIECES,
   getMovesFrom,
   isLegalMove,
   isPromotionMove,
 } from './engine/moves';
+import { explainIllegalMove } from './engine/explain';
 import { findKing } from './engine/attacks';
 import { getStatus, isGameOver } from './engine/status';
 import { currentState, newHistory, playMove } from './engine/history';
@@ -58,6 +59,17 @@ function App() {
       ? 'Your king is under attack. You must move it, block the attack, or capture the attacker.'
       : '';
 
+  // Select one of your pieces. If it is stuck, say so right away.
+  function selectPiece(square: Square) {
+    const piece = game.board[square.row][square.col];
+    setSelected(square);
+    setMessage(
+      piece && getMovesFrom(game, square).length === 0
+        ? `This ${piece.type} has no legal moves right now. Try another piece.`
+        : ''
+    );
+  }
+
   function handleSquareClick(square: Square) {
     // Ignore the board while the game is over or a promotion is pending.
     if (gameOver || pendingPromotion) return;
@@ -68,8 +80,13 @@ function App() {
     // Nothing selected yet: only your own pieces can be picked up.
     if (selected === null) {
       if (isOwnPiece) {
-        setSelected(square);
-        setMessage('');
+        selectPiece(square);
+      } else if (piece) {
+        setMessage(
+          "That's your opponent's piece. Click one of your own pieces to move it."
+        );
+      } else {
+        setMessage('Click one of your own pieces to select it.');
       }
       return;
     }
@@ -83,8 +100,7 @@ function App() {
 
     // Clicking another one of your pieces switches the selection.
     if (isOwnPiece) {
-      setSelected(square);
-      setMessage('');
+      selectPiece(square);
       return;
     }
 
@@ -101,8 +117,9 @@ function App() {
       setSelected(null);
       setMessage('');
     } else {
-      const mover = game.board[selected.row][selected.col];
-      setMessage(`A ${mover?.type} can't move to ${squareToAlgebraic(square)}.`);
+      // Not allowed: ask the engine WHY and show the answer.
+      const reason = explainIllegalMove(game, selected, square);
+      setMessage(reason ? reason.text : "That move isn't allowed.");
     }
   }
 

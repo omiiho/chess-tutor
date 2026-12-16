@@ -98,3 +98,66 @@ export function isInCheck(board: Board, color: Color): boolean {
   if (king === null) return false;
   return isSquareAttacked(board, king, color === 'white' ? 'black' : 'white');
 }
+
+// Like isSquareAttacked, but returns the squares of the attacking pieces
+// instead of just yes/no. Used to explain WHY something is not allowed.
+export function findAttackers(
+  board: Board,
+  square: Square,
+  by: Color
+): Square[] {
+  const attackers: Square[] = [];
+
+  // Pawns: a white attacker sits one row below the target, a black one above.
+  const pawnRow = square.row + (by === 'white' ? 1 : -1);
+  for (const dCol of [-1, 1]) {
+    const from = { row: pawnRow, col: square.col + dCol };
+    if (!isInside(from)) continue;
+    const piece = board[from.row][from.col];
+    if (piece !== null && piece.color === by && piece.type === 'pawn') {
+      attackers.push(from);
+    }
+  }
+
+  // Knights and kings: look at each fixed offset once.
+  const steppers: [PieceType, Direction[]][] = [
+    ['knight', KNIGHT_JUMPS],
+    ['king', ALL_DIRECTIONS],
+  ];
+  for (const [type, offsets] of steppers) {
+    for (const [dRow, dCol] of offsets) {
+      const from = { row: square.row + dRow, col: square.col + dCol };
+      if (!isInside(from)) continue;
+      const piece = board[from.row][from.col];
+      if (piece !== null && piece.color === by && piece.type === type) {
+        attackers.push(from);
+      }
+    }
+  }
+
+  // Sliders: walk outward; the first piece met decides it.
+  const lines: [Direction[], PieceType][] = [
+    [ROOK_DIRECTIONS, 'rook'],
+    [BISHOP_DIRECTIONS, 'bishop'],
+  ];
+  for (const [directions, type] of lines) {
+    for (const [dRow, dCol] of directions) {
+      let row = square.row + dRow;
+      let col = square.col + dCol;
+
+      while (isInside({ row, col })) {
+        const piece = board[row][col];
+        if (piece !== null) {
+          if (piece.color === by && (piece.type === type || piece.type === 'queen')) {
+            attackers.push({ row, col });
+          }
+          break; // any piece ends the line of sight
+        }
+        row += dRow;
+        col += dCol;
+      }
+    }
+  }
+
+  return attackers;
+}
